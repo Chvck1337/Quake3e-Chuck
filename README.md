@@ -14,16 +14,16 @@ A customized fork of [rorgoroth/Quake3e-UrbanTerror](https://github.com/rorgorot
 * Added **`R_ApplyBumpAndSharpen`** during texture upload (`Upload32`), combining a subtle 3D diagonal luminance bevel (bump relief) with a crisp sharpening pass.
 * Enhances surface readability and depth perception on older hardware (including OpenGL-only GPUs without Vulkan).
 
-### 3. Smart Decal & Blend Texture Protection (`R_IsDecalTexture`)
-* Implemented **`R_IsDecalTexture`** to automatically detect alpha-channeled textures and blend decals (checking transparency and neutral `0`, `128`, or `255` corner backgrounds used by `add`, `filter`, and `2x` blend modes).
-* Prevents decals, bullet holes, stains, and transparent overlays from getting square artifacts or washed-out colors during sharpening and light-scaling passes.
+### 3. Window-Manager-Safe Brightness & Overbright (`tr_image.c`)
+- Adjusted lighting and texture intensity scaling (`1.2x`) while disabling X11/SDL gamma ramp overrides to prevent screen darkening when switching virtual workspaces or using `Alt+Tab` in tiling window managers such as **i3wm**.
 
-### 4. Window-Manager-Safe Brightness & Overbright (`tr_image.c`)
-* Forced internal software overbright lighting (`tr.overbrightBits = 1`) and fixed texture intensity scaling (`1.3x`) while disabling hardware X11/SDL gamma ramp overrides (`applyGamma = qfalse`).
-* Prevents the screen from darkening when switching virtual workspaces or Alt-Tabbing in tiling window managers (such as **i3wm**) or windowed/borderless modes.
-
-### 5. Natural Map Lighting Preservation (`tr_bsp.c` & `tr_shader.c`)
-* Disabled forced `vertexLight` collapsing so maps with complex `blendFunc filter` shaders (such as `ut4_tohunga_b8`, `ut4_casa`, and `ut4_prague`) preserve their intended color harmony and natural lighting.
+### 4. First-Person Weapon Viewmodel & Independent FOV (`tr_scene.c` & `tr_backend.c`)
+- Added real-time position, scale, and independent FOV controls for the first-person weapon viewmodel:
+  - `r_gunOffsetX` (default `"0"`): Forward/backward offset.
+  - `r_gunOffsetY` (default `"0"`): Left/right offset.
+  - `r_gunOffsetZ` (default `"-7"`): Up/down offset.
+  - `r_gunScale` (default `"1"`): Weapon viewmodel scale.
+  - `r_gunFov` (default `"110"`): Independent weapon FOV unaffected by player's FOV.
 
 ---
 
@@ -83,6 +83,7 @@ make PLATFORM=mingw32 ARCH=x86_64 USE_CURL=1 -j$(nproc)
 Output binary: `build/release-mingw32-x86_64/quake3e.x64.exe`
 
 ---
+
 
 ## Screenshots
 
