@@ -93,6 +93,13 @@ cvar_t	*r_bloom_modulate;
 cvar_t	*r_renderWidth;
 cvar_t	*r_renderHeight;
 cvar_t	*r_renderScale;
+// Added
+cvar_t *r_gunOffsetX;
+cvar_t *r_gunOffsetY;
+cvar_t *r_gunOffsetZ;
+cvar_t *r_gunScale;
+cvar_t *r_gunFov;
+// ------------------
 cvar_t	*r_ext_supersample;
 #endif // USE_VULKAN
 
@@ -1812,6 +1819,13 @@ static void R_Register( void )
 	r_renderWidth = ri.Cvar_Get( "r_renderWidth", "800", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_CheckRange( r_renderWidth, "96", NULL, CV_INTEGER );
 	ri.Cvar_SetDescription( r_renderWidth, "Video width to render to when \\r_renderScale > 0." );
+	// Added
+	r_gunOffsetX = ri.Cvar_Get( "r_gunOffsetX", "0", CVAR_ARCHIVE );
+	r_gunOffsetY = ri.Cvar_Get( "r_gunOffsetY", "0", CVAR_ARCHIVE );
+	r_gunOffsetZ = ri.Cvar_Get( "r_gunOffsetZ", "-3", CVAR_ARCHIVE );
+	r_gunScale = ri.Cvar_Get( "r_gunScale", "1", CVAR_ARCHIVE );
+	r_gunFov = ri.Cvar_Get( "r_gunFov", "110", CVAR_ARCHIVE );
+	// -------------------------------------------------------------------------------------------
 	r_renderHeight = ri.Cvar_Get( "r_renderHeight", "600", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_CheckRange( r_renderHeight, "72", NULL, CV_INTEGER );
 	ri.Cvar_SetDescription( r_renderHeight, "Video height to render to when \\r_renderScale > 0." );

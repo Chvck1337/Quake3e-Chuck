@@ -1414,6 +1414,15 @@ extern	cvar_t	*r_printShaders;
 
 extern cvar_t	*r_marksOnTriangleMeshes;
 
+// Added
+extern cvar_t *r_gunOffsetX;
+extern cvar_t *r_gunOffsetY;
+extern cvar_t *r_gunOffsetZ;
+extern cvar_t *r_gunScale;
+extern cvar_t *r_gunFov;
+
+//--------------------------
+
 //====================================================================
 
 void R_SwapBuffers( int );

@@ -22,6 +22,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "server.h"
 
+// Added
+cvar_t *sv_colourNames;
+//---------------------
 
 /*
 ===============
@@ -104,49 +107,62 @@ SV_SetConfigstring
 ===============
 */
 void SV_SetConfigstring (int index, const char *val) {
-	int		i;
-	client_t	*client;
+    int         i;
+    client_t    *client;
+    char        csBuf[BIG_INFO_STRING];
 
-	if ( index < 0 || index >= MAX_CONFIGSTRINGS ) {
-		Com_Error (ERR_DROP, "SV_SetConfigstring: bad index %i", index);
+    if ( index < 0 || index >= MAX_CONFIGSTRINGS ) {
+        Com_Error (ERR_DROP, "SV_SetConfigstring: bad index %i", index);
+    }
+
+    if ( !val ) {
+        val = "";
+    }
+
+	// Inyectar colores en los nicks (estilo MinMod) cuando la QVM actualiza CS_PLAYERS
+	if ( sv_colourNames && sv_colourNames->integer &&
+    	index >= CS_PLAYERS && index < CS_PLAYERS + sv.maxclients && val[0] != '\0' ) {
+       int clientNum = index - CS_PLAYERS;
+       const char *colouredName = Info_ValueForKey( svs.clients[clientNum].userinfo, "name" );
+
+       if ( colouredName && colouredName[0] != '\0' ) {
+           Q_strncpyz( csBuf, val, sizeof( csBuf ) );
+           Info_SetValueForKey( csBuf, "n", colouredName );
+           val = csBuf;
+       }
 	}
 
-	if ( !val ) {
-		val = "";
-	}
+    // don't bother broadcasting an update if no change
+    if ( !strcmp( val, sv.configstrings[ index ] ) ) {
+        return;
+    }
 
-	// don't bother broadcasting an update if no change
-	if ( !strcmp( val, sv.configstrings[ index ] ) ) {
-		return;
-	}
+    // change the string in sv
+    Z_Free( sv.configstrings[index] );
+    sv.configstrings[index] = CopyString( val );
 
-	// change the string in sv
-	Z_Free( sv.configstrings[index] );
-	sv.configstrings[index] = CopyString( val );
+    // send it to all the clients if we aren't
+    // spawning a new server
+    if ( sv.state == SS_GAME || sv.restarting ) {
 
-	// send it to all the clients if we aren't
-	// spawning a new server
-	if ( sv.state == SS_GAME || sv.restarting ) {
+        // send the data to all relevant clients
+        for (i = 0, client = svs.clients; i < sv.maxclients; i++, client++) {
+            if ( client->state < CS_ACTIVE ) {
+                if ( client->state == CS_PRIMED || client->state == CS_CONNECTED ) {
+                    // track CS_CONNECTED clients as well to optimize gamestate acknowledge after downloading/retransmission
+                    client->csUpdated[index] = qtrue;
+                }
+                continue;
+            }
+            // do not always send server info to all clients
+            if ( index == CS_SERVERINFO && ( SV_GentityNum( i )->r.svFlags & SVF_NOSERVERINFO ) ) {
+                continue;
+            }
 
-		// send the data to all relevant clients
-		for (i = 0, client = svs.clients; i < sv.maxclients; i++, client++) {
-			if ( client->state < CS_ACTIVE ) {
-				if ( client->state == CS_PRIMED || client->state == CS_CONNECTED ) {
-					// track CS_CONNECTED clients as well to optimize gamestate acknowledge after downloading/retransmission
-					client->csUpdated[index] = qtrue;
-				}
-				continue;
-			}
-			// do not always send server info to all clients
-			if ( index == CS_SERVERINFO && ( SV_GentityNum( i )->r.svFlags & SVF_NOSERVERINFO ) ) {
-				continue;
-			}
-
-			SV_SendConfigstring(client, index);
-		}
-	}
+            SV_SendConfigstring(client, index);
+        }
+    }
 }
-
 
 /*
 ===============
@@ -735,6 +751,9 @@ void SV_Init( void )
 		SV_AddDedicatedCommands();
 
 	// serverinfo vars
+	// Added
+	sv_colourNames = Cvar_Get( "sv_colourNames", "1", CVAR_ARCHIVE );
+	//---------------------------
 	Cvar_Get ("dmflags", "0", CVAR_SERVERINFO);
 	Cvar_Get ("fraglimit", "20", CVAR_SERVERINFO);
 	Cvar_Get ("timelimit", "0", CVAR_SERVERINFO);

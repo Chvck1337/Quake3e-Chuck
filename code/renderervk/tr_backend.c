@@ -610,6 +610,12 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	oldEntityNum = -1;
 	backEnd.currentEntity = &tr.worldEntity;
 	oldShader = NULL;
+
+	// Added
+	float savedProjMatrix[16];
+	qboolean gunFovApplied = qfalse;
+	Com_Memcpy( savedProjMatrix, backEnd.viewParms.projectionMatrix, sizeof( savedProjMatrix ) );
+	//-------------------------------------------------------------------------------------------
 #ifndef USE_VULKAN
 	oldDepthRange = qfalse;
 	wasCrosshair = qfalse;
@@ -716,6 +722,22 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 			tess.shaderTime = backEnd.refdef.floatTime - tess.shader->timeOffset;
 
 #ifdef USE_VULKAN
+// Added
+			if ( r_gunFov->value > 0.0f && ( backEnd.currentEntity->e.renderfx & RF_DEPTHHACK ) ) {
+				viewParms_t gunViewParms;
+				float x;
+				Com_Memcpy( &gunViewParms, &backEnd.viewParms, sizeof( viewParms_t ) );
+				gunViewParms.fovX = r_gunFov->value;
+				x = gunViewParms.viewportWidth / tan( gunViewParms.fovX * M_PI / 360.0 );
+				gunViewParms.fovY = atan2( gunViewParms.viewportHeight, x ) * 360.0 / M_PI;
+				R_SetupProjection( &gunViewParms, r_znear->value, qfalse );
+				Com_Memcpy( backEnd.viewParms.projectionMatrix, gunViewParms.projectionMatrix, sizeof( backEnd.viewParms.projectionMatrix ) );
+				gunFovApplied = qtrue;
+			} else if ( gunFovApplied ) {
+				Com_Memcpy( backEnd.viewParms.projectionMatrix, savedProjMatrix, sizeof( backEnd.viewParms.projectionMatrix ) );
+				gunFovApplied = qfalse;
+			}
+//--------------------------------------------------------------------------------------------------------------------------------------------
 			Com_Memcpy( vk_world.modelview_transform, backEnd.or.modelMatrix, 64 );
 			tess.depthRange = depthRange ? DEPTH_RANGE_WEAPON : DEPTH_RANGE_NORMAL;
 			vk_update_mvp( NULL );
@@ -790,6 +812,11 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	backEnd.refdef.floatTime = originalTime;
 
 	// go back to the world modelview matrix
+// Added
+	if ( gunFovApplied ) {
+		Com_Memcpy( backEnd.viewParms.projectionMatrix, savedProjMatrix, sizeof( backEnd.viewParms.projectionMatrix ) );
+	}
+///---------------------------------------------------------------------------------------------------------------------
 #ifdef USE_VULKAN
 	Com_Memcpy( vk_world.modelview_transform, backEnd.viewParms.world.modelMatrix, 64 );
 	tess.depthRange = DEPTH_RANGE_NORMAL;

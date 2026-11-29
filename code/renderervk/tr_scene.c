@@ -231,6 +231,34 @@ void RE_AddRefEntityToScene( const refEntity_t *ent, qboolean intShaderTime ) {
 	}
 
 	backEndData->entities[r_numentities].e = *ent;
+
+// Added
+	{
+		refEntity_t *dstEnt = &backEndData->entities[r_numentities].e;
+		if ( ( dstEnt->renderfx & RF_DEPTHHACK ) && !( tr.refdef.rdflags & RDF_NOWORLDMODEL ) ) {
+			if ( r_gunScale->value != 1.0f && r_gunScale->value > 0.0f ) {
+				vec3_t relOrigin;
+				VectorSubtract( dstEnt->origin, tr.viewParms.or.origin, relOrigin );
+				VectorMA( tr.viewParms.or.origin, r_gunScale->value, relOrigin, dstEnt->origin );
+				VectorScale( dstEnt->axis[0], r_gunScale->value, dstEnt->axis[0] );
+				VectorScale( dstEnt->axis[1], r_gunScale->value, dstEnt->axis[1] );
+				VectorScale( dstEnt->axis[2], r_gunScale->value, dstEnt->axis[2] );
+				dstEnt->nonNormalizedAxes = qtrue;
+			}
+			if ( r_gunOffsetX->value != 0.0f ) {
+				VectorMA( dstEnt->origin, r_gunOffsetX->value, tr.viewParms.or.axis[0], dstEnt->origin );
+			}
+			if ( r_gunOffsetY->value != 0.0f ) {
+				VectorMA( dstEnt->origin, r_gunOffsetY->value, tr.viewParms.or.axis[1], dstEnt->origin );
+			}
+			if ( r_gunOffsetZ->value != 0.0f ) {
+				VectorMA( dstEnt->origin, r_gunOffsetZ->value, tr.viewParms.or.axis[2], dstEnt->origin );
+			}
+		}
+	}
+
+//--------------------------------------------------------------------------------------------------------
+
 	backEndData->entities[r_numentities].lightingCalculated = qfalse;
 	backEndData->entities[r_numentities].intShaderTime = intShaderTime;
 
