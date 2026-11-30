@@ -435,7 +435,7 @@ ifdef MINGW
       CLIENT_LDFLAGS += -L$(MOUNT_DIR)/libcurl/windows/mingw/lib64
     endif
 	# CLIENT_LDFLAGS += -lcurl -lwldap32 -lcrypt32 -lncrypt -lz -lzstd -lbrotlienc -lbrotlidec -lbrotlicommon -lpsl -liphlpapi -lsspicli
-    CLIENT_LDFLAGS += -lcurl -lwldap32 -lcrypt32 -lncrypt -liphlpapi code/client/psl_stub.o
+    CLIENT_LDFLAGS += -lcurl -lwldap32 -lcrypt32 -lncrypt -liphlpapi
   endif
 
   DEBUG_CFLAGS = $(BASE_CFLAGS) -DDEBUG -D_DEBUG -g -O0
@@ -1073,7 +1073,8 @@ ifdef MINGW
     $(B)/client/win_main.o \
     $(B)/client/win_shared.o \
     $(B)/client/win_syscon.o \
-    $(B)/client/win_resource.o
+    $(B)/client/win_resource.o\
+	$(B)/client/psl_stub.o
 
 ifeq ($(USE_SDL),1)
     Q3OBJ += \
