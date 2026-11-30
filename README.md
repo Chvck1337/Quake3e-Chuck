@@ -97,7 +97,7 @@ Output binary: `build/release-mingw32-x86_64/quake3e.x64.exe`
 | Tohunga (`ut4_tohunga_b8`) | Prague (`ut4_prague`) |
 | ![ut4_tohunga_b8](screenshots/tohunga_b8.png) | ![ut4_prague](screenshots/prague.png) |
 | :---: | :---: |
-| Chuck_b6  (`ut4_chuck_b6`) Chuck_b6  (`ut4_chuck_b6`)
+| Chuck_b6  (`ut4_chuck_b6`) | Chuck_b6  (`ut4_chuck_b6`)
 | ![ut4_chuck_b6](screenshots/ut4_chuck_b6.png) | ![ut4_chuck_b6](screenshots/ut4_chuck_b62.png) |
 
 ## Credits & License
