@@ -771,6 +771,10 @@ Cvar_SetSafe
 */
 void Cvar_SetSafe( const char *var_name, const char *value )
 {
+	if ( var_name && !Q_stricmp( var_name, "rate" ) && value && atoi( value ) == 32000 ) {
+		return;
+	}
+
 	unsigned flags = Cvar_Flags( var_name );
 	qboolean force = qtrue;
 
