@@ -470,6 +470,84 @@ static void CL_ForceFixedDlights( void ) {
 	}
 }
 
+// Added
+// En Urban Terror 4.3, CS_PLAYERS comienza en el indice 544 (o 576 segun version).
+// Definimos 544 como base, pero mas abajo buscamos dinamicamente si es necesario.
+#define URT_CS_PLAYERS 544
+
+static int CL_GetPlayerTeam( int clientNum ) {
+	const char *info;
+	const char *teamStr;
+
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+		return 0;
+	}
+
+	info = cl.gameState.stringData + cl.gameState.stringOffsets[ URT_CS_PLAYERS + clientNum ];
+	if ( !info || !info[0] ) {
+		return 0;
+	}
+
+	teamStr = Info_ValueForKey( info, "t" );
+	if ( teamStr && teamStr[0] ) {
+		return atoi( teamStr );
+	}
+
+	return 0;
+}
+//---------------------------------------------------------------------------------
+
+// Added
+static qboolean CL_ShouldIgnoreTeamCollision( const vec3_t mins, const vec3_t maxs, const vec3_t origin, int contentmask ) {
+    int myClientNum, myTeam, i;
+    const char *noBlockStr;
+
+    // 1. Leer sv_teamNoBlock desde CS_SYSTEMINFO (indice 1)
+    noBlockStr = Info_ValueForKey( cl.gameState.stringData + cl.gameState.stringOffsets[ CS_SYSTEMINFO ], "sv_teamNoBlock" );
+    if ( !noBlockStr || atoi( noBlockStr ) == 0 ) {
+        return qfalse;
+    }
+
+    // 2. Solo ignorar movimiento fisico de jugador (MASK_PLAYERSOLID = 0x2010001)
+    // Esto deja pasar trazas de curacion, disparos, cuchillo y deteccion de nombres.
+    if ( contentmask != 0x2010001 ) {
+        return qfalse;
+    }
+
+    // 3. Verificar que tengamos un origen valido
+    if ( !origin ) {
+        return qfalse;
+    }
+
+    // 4. Obtener nuestro propio numero de cliente y equipo
+    myClientNum = cl.snap.ps.clientNum;
+    myTeam = cl.snap.ps.persistant[PERS_TEAM];
+
+    if ( myTeam != 1 && myTeam != 2 ) {
+        return qfalse;
+    }
+
+    // 5. Buscar si en 'origin' hay un jugador activo en el snapshot actual
+    for ( i = 0; i != cl.snap.numEntities; i++ ) {
+        int entIndex = ( cl.snap.parseEntitiesNum + i ) & ( MAX_PARSE_ENTITIES - 1 );
+        entityState_t *ent = &cl.parseEntities[ entIndex ];
+
+        if ( ent->number >= 0 && MAX_CLIENTS > ent->number && ent->number != myClientNum ) {
+            if ( 16.0f > fabs( ent->pos.trBase[0] - origin[0] ) &&
+                 16.0f > fabs( ent->pos.trBase[1] - origin[1] ) &&
+                 16.0f > fabs( ent->pos.trBase[2] - origin[2] ) ) {
+
+                int otherTeam = CL_GetPlayerTeam( ent->number );
+                if ( otherTeam == myTeam ) {
+                    return qtrue;
+                }
+            }
+        }
+    }
+
+    return qfalse;
+}
+// -------------------------------------------------------------------------------------------
 
 /*
 ====================
@@ -488,15 +566,28 @@ static intptr_t CL_CgameSystemCalls( intptr_t *args ) {
 		return 0;
 	case CG_MILLISECONDS:
 		return Sys_Milliseconds();
-	case CG_CVAR_REGISTER:
+	// Added
+	case CG_CVAR_REGISTER: {
+		const char *cvarName = VMA(2);
+		if ( cvarName && !Q_stricmp( cvarName, "snaps" ) ) {
+			Cvar_Register( VMA(1), VMA(2), "40", args[4] & ~CVAR_CHEAT, cgvm->privateFlag );
+			return 0;
+		}
 		Cvar_Register( VMA(1), VMA(2), VMA(3), args[4], cgvm->privateFlag );
 		return 0;
+	}
 	case CG_CVAR_UPDATE:
 		Cvar_Update( VMA(1), cgvm->privateFlag );
 		return 0;
-	case CG_CVAR_SET:
+	case CG_CVAR_SET: {
+		const char *cvarName = VMA(1);
+		if ( cvarName && !Q_stricmp( cvarName, "snaps" ) ) {
+			return 0;
+		}
 		Cvar_SetSafe( VMA(1), VMA(2) );
 		return 0;
+	}
+	//---------------------------------------------------------------------------------------
 	case CG_CVAR_VARIABLESTRINGBUFFER:
 		VM_CHECKBOUNDS( cgvm, args[2], args[3] );
 		Cvar_VariableStringBufferSafe( VMA(1), VMA(2), args[3], CVAR_PRIVATE );
@@ -571,12 +662,27 @@ static intptr_t CL_CgameSystemCalls( intptr_t *args ) {
 	case CG_CM_CAPSULETRACE:
 		CM_BoxTrace( VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], /*int capsule*/ qtrue );
 		return 0;
-	case CG_CM_TRANSFORMEDBOXTRACE:
-		CM_TransformedBoxTrace( VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], VMA(8), VMA(9), /*int capsule*/ qfalse );
-		return 0;
-	case CG_CM_TRANSFORMEDCAPSULETRACE:
-		CM_TransformedBoxTrace( VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], VMA(8), VMA(9), /*int capsule*/ qtrue );
-		return 0;
+	// Added
+    case CG_CM_TRANSFORMEDBOXTRACE:
+        if ( CL_ShouldIgnoreTeamCollision( VMA(4), VMA(5), VMA(8), args[7] ) ) {
+            trace_t *tr = VMA(1);
+            Com_Memset( tr, 0, sizeof( trace_t ) );
+            tr->fraction = 1.0f;
+            return 0;
+        }
+        CM_TransformedBoxTrace( VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], VMA(8), VMA(9), /*int capsule*/ qfalse );
+        return 0;
+
+    case CG_CM_TRANSFORMEDCAPSULETRACE:
+        if ( CL_ShouldIgnoreTeamCollision( VMA(4), VMA(5), VMA(8), args[7] ) ) {
+            trace_t *tr = VMA(1);
+            Com_Memset( tr, 0, sizeof( trace_t ) );
+            tr->fraction = 1.0f;
+            return 0;
+        }
+        CM_TransformedBoxTrace( VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], VMA(8), VMA(9), /*int capsule*/ qtrue );
+        return 0;
+	//--------------------------------------------------------------------------------------------------------------------------------------
 	case CG_CM_MARKFRAGMENTS:
 		VM_CHECKBOUNDS3( cgvm, args[2], args[1], sizeof( vec3_t ) );
 		VM_CHECKBOUNDS3( cgvm, args[5], args[4], sizeof( vec3_t ) );

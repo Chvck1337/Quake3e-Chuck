@@ -366,6 +366,12 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 	}
 #endif
 
+	// Added
+	if ( !Q_stricmp( var_name, "r_intensity" ) ) {
+	    flags &= ~( CVAR_ROM | CVAR_CHEAT );
+	}
+	//--------------------------------------------
+
 	var = Cvar_FindVar (var_name);
 
 	if(var)
@@ -427,6 +433,13 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 			if ( flags & CVAR_SERVER_CREATED )
 				flags &= ~CVAR_SERVER_CREATED;
 		}
+
+		// Added
+		if ( !Q_stricmp( var_name, "r_intensity" ) ) {
+		    flags &= ~( CVAR_ROM | CVAR_CHEAT );
+		    var->flags &= ~( CVAR_ROM | CVAR_CHEAT );
+		}
+		//--------------------------------------------
 
 		var->flags |= flags;
 
@@ -653,6 +666,15 @@ cvar_t *Cvar_Set2( const char *var_name, const char *value, qboolean force ) {
 		else
 			return Cvar_Get( var_name, value, 0 );
 	}
+
+    // Added
+    // Ignorar resets internos o intentos de la QVM de forzar r_intensity a 1 (o 1.0)
+    if ( !Q_stricmp( var_name, "r_intensity" ) && force && ( !value || Q_atof( value ) <= 1.0f ) ) {
+        return var;
+    }
+    // ----------------------------------------------------------------------------------------------
+
+
 
 	if ( var->flags & (CVAR_ROM | CVAR_INIT | CVAR_CHEAT | CVAR_DEVELOPER) && !force )
 	{

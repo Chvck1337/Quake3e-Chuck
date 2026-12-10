@@ -1317,6 +1317,9 @@ extern cvar_t	*r_neatsky;				// nomip and nopicmip for skyboxes, cnq3 like look
 extern cvar_t	*r_drawSun;				// controls drawing of sun quad
 extern cvar_t	*r_dynamiclight;		// dynamic lights enabled/disabled
 extern cvar_t	*r_mergeLightmaps;
+// Added
+extern cvar_t *r_greenLaser;
+//--------------------------
 #ifdef USE_PMLIGHT
 extern cvar_t	*r_dlightMode;			// 0 - vq3, 1 - pmlight
 //extern cvar_t	*r_dlightSpecPower;		// 1 - 32
@@ -1420,7 +1423,10 @@ extern cvar_t *r_gunOffsetY;
 extern cvar_t *r_gunOffsetZ;
 extern cvar_t *r_gunScale;
 extern cvar_t *r_gunFov;
+// -------------------------
 
+// Added
+extern cvar_t *r_intensity;
 //--------------------------
 
 //====================================================================

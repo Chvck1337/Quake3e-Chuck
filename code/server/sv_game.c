@@ -412,15 +412,30 @@ static intptr_t SV_GameSystemCalls( intptr_t *args ) {
 		return 0;
 	case G_MILLISECONDS:
 		return Sys_Milliseconds();
-	case G_CVAR_REGISTER:
+	// Added
+	case G_CVAR_REGISTER: {
+		const char *cvarName = (const char *)VMA(2);
+		if ( cvarName && !Q_stricmp( cvarName, "sv_fps" ) ) {
+			Cvar_Register( VMA(1), VMA(2), "40", args[4] & ~( CVAR_ROM | CVAR_CHEAT ), gvm->privateFlag );
+			return 0;
+		}
 		Cvar_Register( VMA(1), VMA(2), VMA(3), args[4], gvm->privateFlag );
 		return 0;
+	}
+	//----------------------------------------------------------------------------------------------------
 	case G_CVAR_UPDATE:
 		Cvar_Update( VMA(1), gvm->privateFlag );
 		return 0;
-	case G_CVAR_SET:
+	// Added
+	case G_CVAR_SET: {
+		const char *cvarName = (const char *)VMA(1);
+		if ( cvarName && !Q_stricmp( cvarName, "sv_fps" ) ) {
+			return 0;
+		}
 		Cvar_SetSafe( (const char *)VMA(1), (const char *)VMA(2) );
 		return 0;
+	}
+	//-------------------------------------------------------------
 	case G_CVAR_VARIABLE_INTEGER_VALUE:
 		return Cvar_VariableIntegerValue( (const char *)VMA(1) );
 	case G_CVAR_VARIABLE_STRING_BUFFER:

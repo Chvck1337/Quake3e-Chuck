@@ -531,6 +531,29 @@ static void SV_ClipMoveToEntities( moveclip_t *clip ) {
 		}
 		touch = SV_GentityNum( touchlist[i] );
 
+		// Added
+        // Added
+        // --- INICIO MODIFICACION sv_teamNoBlock ---
+        if ( sv_teamNoBlock && sv_teamNoBlock->integer ) {
+            if ( clip->contentmask == 0x2010001 &&
+                 clip->passEntityNum >= 0 && clip->passEntityNum < sv_maxclients->integer &&
+                 touch->s.number >= 0 && touch->s.number < sv_maxclients->integer ) {
+
+                playerState_t *psPass = SV_GameClientNum( clip->passEntityNum );
+                playerState_t *psTouch = SV_GameClientNum( touch->s.number );
+
+                if ( psPass && psTouch ) {
+                    int teamPass = psPass->persistant[PERS_TEAM];
+                    int teamTouch = psTouch->persistant[PERS_TEAM];
+
+                    if ( teamPass == teamTouch && ( teamPass == 1 || teamPass == 2 ) ) {
+                        continue;
+                    }
+                }
+            }
+        }
+		// --- FIN MODIFICACION sv_teamNoBlock ---
+
 		// see if we should ignore this entity
 		if ( clip->passEntityNum != ENTITYNUM_NONE ) {
 			if ( touchlist[i] == clip->passEntityNum ) {

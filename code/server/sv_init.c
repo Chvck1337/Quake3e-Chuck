@@ -24,6 +24,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 // Added
 cvar_t *sv_colourNames;
+cvar_t *sv_teamNoBlock;
+cvar_t *sv_globalSound;
 //---------------------
 
 /*
@@ -119,6 +121,7 @@ void SV_SetConfigstring (int index, const char *val) {
         val = "";
     }
 
+	// Added
 	// Inyectar colores en los nicks (estilo MinMod) cuando la QVM actualiza CS_PLAYERS
 	if ( sv_colourNames && sv_colourNames->integer &&
     	index >= CS_PLAYERS && index < CS_PLAYERS + sv.maxclients && val[0] != '\0' ) {
@@ -131,6 +134,7 @@ void SV_SetConfigstring (int index, const char *val) {
            val = csBuf;
        }
 	}
+	//----------------------------------------------------------------------------------------
 
     // don't bother broadcasting an update if no change
     if ( !strcmp( val, sv.configstrings[ index ] ) ) {
@@ -751,9 +755,13 @@ void SV_Init( void )
 		SV_AddDedicatedCommands();
 
 	// serverinfo vars
-	// Added
+
+	// Added Colour NoBlock and GlobalSound
 	sv_colourNames = Cvar_Get( "sv_colourNames", "1", CVAR_ARCHIVE );
-	//---------------------------
+	sv_teamNoBlock = Cvar_Get( "sv_teamNoBlock", "0", CVAR_SERVERINFO | CVAR_SYSTEMINFO ); // CVAR_SYSTEMINFO es clave porque replica el valor hacia todos los clientes conectados
+	sv_globalSound = Cvar_Get( "sv_globalSound", "1", CVAR_ARCHIVE );
+	//------------------------------------------------------------------------------------
+
 	Cvar_Get ("dmflags", "0", CVAR_SERVERINFO);
 	Cvar_Get ("fraglimit", "20", CVAR_SERVERINFO);
 	Cvar_Get ("timelimit", "0", CVAR_SERVERINFO);
@@ -811,7 +819,7 @@ void SV_Init( void )
 	Cvar_SetDescription( sv_rconPassword, "Password for remote server commands." );
 	sv_privatePassword = Cvar_Get ("sv_privatePassword", "", CVAR_TEMP );
 	Cvar_SetDescription( sv_privatePassword, "Set password for private clients to login with." );
-	sv_fps = Cvar_Get ("sv_fps", "20", CVAR_TEMP );
+	sv_fps = Cvar_Get ("sv_fps", "40", CVAR_TEMP );
 	Cvar_CheckRange( sv_fps, "10", "125", CV_INTEGER );
 	Cvar_SetDescription( sv_fps, "Set the max frames per second the server sends the client." );
 	sv_timeout = Cvar_Get( "sv_timeout", "200", CVAR_TEMP );

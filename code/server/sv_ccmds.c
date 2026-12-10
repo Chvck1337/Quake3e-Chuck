@@ -1839,6 +1839,71 @@ static void SV_CompleteMapName( const char *args, int argNum ) {
 	}
 }
 
+// Added
+/*
+==================
+SV_GlobalSound_f
+
+Registra el sonido en CS_SOUNDS y crea una entidad temporal con SVF_BROADCAST
+para que todos los clientes conectados lo escuchen de forma global en todo el mapa.
+==================
+*/
+static void SV_GlobalSound_f( void ) {
+    const char *soundPath;
+    int soundIndex = 0;
+    int eventNum = 60; // EV_GLOBAL_SOUND en UrT 4.3.4 (59 es EV_GENERAL_SOUND)
+    int i;
+
+    if ( !sv_globalSound || !sv_globalSound->integer ) {
+        Com_Printf( "sv_globalSound esta deshabilitado.\n" );
+        return;
+    }
+
+    if ( !com_sv_running->integer || 2 > Cmd_Argc() ) {
+        Com_Printf( "Uso: globalsound [ruta_sonido] [id_evento_opcional]\n" );
+        return;
+    }
+
+    soundPath = Cmd_Argv( 1 );
+    if ( Cmd_Argc() >= 3 ) {
+        eventNum = atoi( Cmd_Argv( 2 ) );
+    }
+
+    // 1. Registrar o buscar el sonido en CS_SOUNDS
+    for ( i = 1; MAX_SOUNDS > i; i++ ) {
+        if ( !sv.configstrings[CS_SOUNDS + i][0] ) {
+            SV_SetConfigstring( CS_SOUNDS + i, soundPath );
+            soundIndex = i;
+            break;
+        }
+        if ( !Q_stricmp( sv.configstrings[CS_SOUNDS + i], soundPath ) ) {
+            soundIndex = i;
+            break;
+        }
+    }
+
+    if ( !soundIndex ) {
+        Com_Printf( "Error: tabla CS_SOUNDS llena.\n" );
+        return;
+    }
+
+    // 2. Inyectar el evento en el playerState_t de todos los clientes conectados
+    for ( i = 0; sv_maxclients->integer > i; i++ ) {
+        playerState_t *ps;
+        int seq;
+
+        if ( svs.clients[i].state != CS_ACTIVE ) {
+            continue;
+        }
+
+        ps = SV_GameClientNum( i );
+        seq = ps->eventSequence & ( MAX_PS_EVENTS - 1 );
+        ps->events[seq] = eventNum;
+        ps->eventParms[seq] = soundIndex;
+        ps->eventSequence++;
+    }
+}
+//------------------------------------------------------------------------------
 
 /*
 ==================
@@ -1852,6 +1917,10 @@ void SV_AddOperatorCommands( void ) {
 		return;
 	}
 	initialized = qtrue;
+
+	// Added
+	Cmd_AddCommand( "globalsound", SV_GlobalSound_f );
+	//---------------------------------------------------
 
 	Cmd_AddCommand ("heartbeat", SV_Heartbeat_f);
 	Cmd_AddCommand ("kick", SV_Kick_f);

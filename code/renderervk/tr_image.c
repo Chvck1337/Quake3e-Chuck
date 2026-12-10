@@ -916,14 +916,19 @@ static void R_ApplyBumpAndSharpen( byte *data, int width, int height ) {
 				int center = copy[idx + c];
 				int avg = (copy[idx_up + c] + copy[idx_dn + c] + copy[idx_lt + c] + copy[idx_rt + c]) >> 2;
 
-				// Nitidez (sharpen) + relieve 3D sumado
-				int sharp = center + ((center - avg) >> 1);
-				int final_val = sharp + bump;
+				// Atenuar el efecto en zonas muy oscuras (<40) o muy brillantes (>215)
+				// para no aplastar sombras a 0 ni quemar luces a 255
+				int edgeDist = center < (255 - center) ? center : (255 - center);
+				float weight = edgeDist < 48 ? (edgeDist / 48.0f) : 1.0f;
+
+				int sharp = center + (int)(((center - avg) >> 1) * weight);
+				int final_val = sharp + (int)(bump * weight);
 
 				if ( final_val < 0 ) final_val = 0;
 				if ( final_val > 255 ) final_val = 255;
 				data[idx + c] = (byte)final_val;
 			}
+
 		}
 	}
 
@@ -1737,7 +1742,7 @@ void R_SetColorMappings( void ) {
 
 	// setup the overbright lighting
 	// negative value will force gamma in windowed mode
-	tr.overbrightBits = 1;
+	tr.overbrightBits = 0;
 	applyGamma = qfalse;
 
 	// never overbright in windowed mode
@@ -1798,13 +1803,17 @@ void R_SetColorMappings( void ) {
 		s_gammatable[i] = inf;
 	}
 
-	for ( i = 0; i < ARRAY_LEN( s_intensitytable ); i++ ) {
-		j = i * 1.3f;
-		if ( j > 255 ) {
-			j = 255;
-		}
-		s_intensitytable[i] = j;
-	}
+    if ( r_intensity->value < 1.0f ) {
+        ri.Cvar_Set( "r_intensity", "1.0" );
+    }
+
+    for ( i = 0; i < ARRAY_LEN( s_intensitytable ); i++ ) {
+        j = i * r_intensity->value;
+        if ( j > 255 ) {
+            j = 255;
+        }
+        s_intensitytable[i] = j;
+    }
 
 #ifdef USE_VULKAN
 	if ( gls.deviceSupportsGamma ) {

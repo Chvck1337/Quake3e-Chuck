@@ -41,6 +41,9 @@ static void GfxInfo( void );
 static void VarInfo( void );
 static void GL_SetDefaultState( void );
 
+// Added
+cvar_t *r_greenLaser;
+//-------------------
 cvar_t	*r_flareSize;
 cvar_t	*r_flareFade;
 cvar_t	*r_flareCoeff;
@@ -93,6 +96,7 @@ cvar_t	*r_bloom_modulate;
 cvar_t	*r_renderWidth;
 cvar_t	*r_renderHeight;
 cvar_t	*r_renderScale;
+
 // Added
 cvar_t *r_gunOffsetX;
 cvar_t *r_gunOffsetY;
@@ -100,6 +104,7 @@ cvar_t *r_gunOffsetZ;
 cvar_t *r_gunScale;
 cvar_t *r_gunFov;
 // ------------------
+
 cvar_t	*r_ext_supersample;
 #endif // USE_VULKAN
 
@@ -155,7 +160,8 @@ cvar_t	*r_textureMode;
 cvar_t	*r_offsetFactor;
 cvar_t	*r_offsetUnits;
 cvar_t	*r_gamma;
-cvar_t	*r_intensity;
+
+cvar_t  *r_intensity;
 cvar_t	*r_lockpvs;
 cvar_t	*r_noportals;
 cvar_t	*r_portalOnly;
@@ -1518,7 +1524,7 @@ static void R_Register( void )
 	ri.Cvar_SetDescription( r_overBrightBits, "Sets the intensity of overall brightness of texture pixels." );
 	r_mapOverBrightBits = ri.Cvar_Get( "r_mapOverBrightBits", "2", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_SetDescription( r_mapOverBrightBits, "Sets the number of overbright bits baked into all lightmaps and map data." );
-	r_intensity = ri.Cvar_Get( "r_intensity", "1", CVAR_ARCHIVE_ND | CVAR_LATCH );
+	r_intensity = ri.Cvar_Get( "r_intensity", "1.1", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_CheckRange( r_intensity, "1", "255", CV_FLOAT );
 	ri.Cvar_SetDescription( r_intensity, "Global texture lighting scale." );
 	r_singleShader = ri.Cvar_Get( "r_singleShader", "0", CVAR_CHEAT | CVAR_LATCH );
@@ -1572,6 +1578,16 @@ static void R_Register( void )
 	//
 	// archived variables that can change at any time
 	//
+	// Added
+	r_gunOffsetX = ri.Cvar_Get( "r_gunOffsetX", "0", CVAR_ARCHIVE );
+	r_gunOffsetY = ri.Cvar_Get( "r_gunOffsetY", "0", CVAR_ARCHIVE );
+	r_gunOffsetZ = ri.Cvar_Get( "r_gunOffsetZ", "-3", CVAR_ARCHIVE );
+	r_gunScale = ri.Cvar_Get( "r_gunScale", "1", CVAR_ARCHIVE );
+	r_gunFov = ri.Cvar_Get( "r_gunFov", "110", CVAR_ARCHIVE );
+	// --------------------------------------------------------------
+	// Added
+	r_greenLaser = ri.Cvar_Get( "r_greenLaser", "1", CVAR_ARCHIVE );
+	//--------------------------------------------------------------
 	r_lodCurveError = ri.Cvar_Get( "r_lodCurveError", "250", CVAR_ARCHIVE_ND );
 	ri.Cvar_CheckRange( r_lodCurveError, "-1", "8192", CV_FLOAT );
 	ri.Cvar_SetDescription( r_lodCurveError, "Level of detail error on curved surface grids. Higher values result in better quality at a distance." );
@@ -1623,6 +1639,7 @@ static void R_Register( void )
 	ri.Cvar_SetDescription( r_textureMode, "Texture interpolation mode:\n GL_NEAREST: Nearest neighbor interpolation and will therefore appear similar to Quake II except with the added colored lighting\n GL_LINEAR: Linear interpolation and will appear to blend in objects that are closer than the resolution that the textures are set as\n GL_NEAREST_MIPMAP_NEAREST: Nearest neighbor interpolation with mipmapping for bilinear hardware, mipmapping will blend objects that are farther away than the resolution that they are set as\n GL_LINEAR_MIPMAP_NEAREST: Linear interpolation with mipmapping for bilinear hardware\n GL_NEAREST_MIPMAP_LINEAR: Nearest neighbor interpolation with mipmapping for trilinear hardware\n GL_LINEAR_MIPMAP_LINEAR: Linear interpolation with mipmapping for trilinear hardware" );
 	ri.Cvar_SetGroup( r_textureMode, CVG_RENDERER );
 	r_gamma = ri.Cvar_Get( "r_gamma", "1", CVAR_ARCHIVE_ND );
+
 	ri.Cvar_CheckRange( r_gamma, "0.5", "3", CV_FLOAT );
 	ri.Cvar_SetDescription( r_gamma, "Gamma correction factor." );
 	ri.Cvar_SetGroup( r_gamma, CVG_RENDERER );
@@ -1819,13 +1836,6 @@ static void R_Register( void )
 	r_renderWidth = ri.Cvar_Get( "r_renderWidth", "800", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_CheckRange( r_renderWidth, "96", NULL, CV_INTEGER );
 	ri.Cvar_SetDescription( r_renderWidth, "Video width to render to when \\r_renderScale > 0." );
-	// Added
-	r_gunOffsetX = ri.Cvar_Get( "r_gunOffsetX", "0", CVAR_ARCHIVE );
-	r_gunOffsetY = ri.Cvar_Get( "r_gunOffsetY", "0", CVAR_ARCHIVE );
-	r_gunOffsetZ = ri.Cvar_Get( "r_gunOffsetZ", "-3", CVAR_ARCHIVE );
-	r_gunScale = ri.Cvar_Get( "r_gunScale", "1", CVAR_ARCHIVE );
-	r_gunFov = ri.Cvar_Get( "r_gunFov", "110", CVAR_ARCHIVE );
-	// -------------------------------------------------------------------------------------------
 	r_renderHeight = ri.Cvar_Get( "r_renderHeight", "600", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_CheckRange( r_renderHeight, "72", NULL, CV_INTEGER );
 	ri.Cvar_SetDescription( r_renderHeight, "Video height to render to when \\r_renderScale > 0." );

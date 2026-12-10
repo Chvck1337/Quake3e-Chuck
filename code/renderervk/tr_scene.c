@@ -149,6 +149,31 @@ void RE_AddPolyToScene( qhandle_t hShader, int numVerts, const polyVert_t *verts
 		poly->verts = &backEndData->polyVerts[r_numpolyverts];
 
 		Com_Memcpy( poly->verts, &verts[numVerts*j], numVerts * sizeof( *verts ) );
+		// Added
+        if ( r_greenLaser && r_greenLaser->integer ) {
+            const shader_t *sh = R_GetShaderByHandle( hShader );
+            if ( sh && !Q_stricmp( sh->name, "laserShader" ) ) {
+                // Haz principal: cambia la textura roja por 'white' y ajusta la transparencia
+                poly->hShader = RE_RegisterShader( "white" );
+                for ( i = 0; i < numVerts; i++ ) {
+                    poly->verts[i].modulate.rgba[0] = 0;
+                    poly->verts[i].modulate.rgba[1] = 255;
+                    poly->verts[i].modulate.rgba[2] = 0;
+                    if ( poly->verts[i].modulate.rgba[3] > 60 ) {
+                        poly->verts[i].modulate.rgba[3] = 60;
+                    }
+                }
+            } else if ( !hShader || ( sh && ( !Q_stricmp( sh->name, "white" ) || sh->defaultShader ) ) ) {
+                // Estela al mover el mouse rapido: mantiene su degradado original pero en verde
+                for ( i = 0; i < numVerts; i++ ) {
+                    if ( poly->verts[i].modulate.rgba[0] > 0 && poly->verts[i].modulate.rgba[1] == 0 && poly->verts[i].modulate.rgba[2] == 0 ) {
+                        poly->verts[i].modulate.rgba[1] = poly->verts[i].modulate.rgba[0];
+                        poly->verts[i].modulate.rgba[0] = 0;
+                    }
+                }
+            }
+        }
+		// --------------------------------------------------------------------------------------------------------------------------------------
 #if 0
 		if ( glConfig.hardwareType == GLHW_RAGEPRO ) {
 			poly->verts->modulate[0] = 255;
@@ -233,30 +258,36 @@ void RE_AddRefEntityToScene( const refEntity_t *ent, qboolean intShaderTime ) {
 	backEndData->entities[r_numentities].e = *ent;
 
 // Added
-	{
-		refEntity_t *dstEnt = &backEndData->entities[r_numentities].e;
-		if ( ( dstEnt->renderfx & RF_DEPTHHACK ) && !( tr.refdef.rdflags & RDF_NOWORLDMODEL ) ) {
-			if ( r_gunScale->value != 1.0f && r_gunScale->value > 0.0f ) {
-				vec3_t relOrigin;
-				VectorSubtract( dstEnt->origin, tr.viewParms.or.origin, relOrigin );
-				VectorMA( tr.viewParms.or.origin, r_gunScale->value, relOrigin, dstEnt->origin );
-				VectorScale( dstEnt->axis[0], r_gunScale->value, dstEnt->axis[0] );
-				VectorScale( dstEnt->axis[1], r_gunScale->value, dstEnt->axis[1] );
-				VectorScale( dstEnt->axis[2], r_gunScale->value, dstEnt->axis[2] );
-				dstEnt->nonNormalizedAxes = qtrue;
-			}
-			if ( r_gunOffsetX->value != 0.0f ) {
-				VectorMA( dstEnt->origin, r_gunOffsetX->value, tr.viewParms.or.axis[0], dstEnt->origin );
-			}
-			if ( r_gunOffsetY->value != 0.0f ) {
-				VectorMA( dstEnt->origin, r_gunOffsetY->value, tr.viewParms.or.axis[1], dstEnt->origin );
-			}
-			if ( r_gunOffsetZ->value != 0.0f ) {
-				VectorMA( dstEnt->origin, r_gunOffsetZ->value, tr.viewParms.or.axis[2], dstEnt->origin );
-			}
-		}
-	}
+    {
+        refEntity_t *dstEnt = &backEndData->entities[r_numentities].e;
+        if ( ( dstEnt->renderfx & RF_DEPTHHACK ) && !( tr.refdef.rdflags & RDF_NOWORLDMODEL ) ) {
+            if ( r_gunScale->value != 1.0f && r_gunScale->value > 0.0f ) {
+                vec3_t relOrigin;
+                VectorSubtract( dstEnt->origin, tr.viewParms.or.origin, relOrigin );
+                VectorMA( tr.viewParms.or.origin, r_gunScale->value, relOrigin, dstEnt->origin );
+                VectorScale( dstEnt->axis[0], r_gunScale->value, dstEnt->axis[0] );
+                VectorScale( dstEnt->axis[1], r_gunScale->value, dstEnt->axis[1] );
+                VectorScale( dstEnt->axis[2], r_gunScale->value, dstEnt->axis[2] );
+                dstEnt->nonNormalizedAxes = qtrue;
+            }
+            if ( r_gunOffsetX->value != 0.0f ) {
+                VectorMA( dstEnt->origin, r_gunOffsetX->value, tr.viewParms.or.axis[0], dstEnt->origin );
+            }
+            if ( r_gunOffsetY->value != 0.0f ) {
+                VectorMA( dstEnt->origin, r_gunOffsetY->value, tr.viewParms.or.axis[1], dstEnt->origin );
+            }
+            if ( r_gunOffsetZ->value != 0.0f ) {
+                VectorMA( dstEnt->origin, r_gunOffsetZ->value, tr.viewParms.or.axis[2], dstEnt->origin );
+            }
+        }
 
+        if ( r_greenLaser && r_greenLaser->integer && dstEnt->customShader ) {
+            const shader_t *sh = R_GetShaderByHandle( dstEnt->customShader );
+            if ( sh && !Q_stricmp( sh->name, "gfx/laser/red" ) ) {
+                dstEnt->customShader = RE_RegisterShader( "gfx/laser/green" );
+            }
+        }
+    }
 //--------------------------------------------------------------------------------------------------------
 
 	backEndData->entities[r_numentities].lightingCalculated = qfalse;
