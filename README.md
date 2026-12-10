@@ -55,24 +55,6 @@ A customized fork of [rorgoroth/Quake3e-UrbanTerror](https://github.com/rorgorot
 
 ---
 
-## Installation & Usage
-
-### Linux (`x86_64`)
-1. Download `quake3e.x64` from the [Releases](../../releases) page (or build it from source).
-2. Copy the binary into your Urban Terror installation directory (next to `q3ut4/`).
-3. Make it executable and launch:
-   ```bash
-   chmod +x quake3e.x64
-   ./quake3e.x64
-   ```
-
-### Windows (`x86_64`)
-1. Download `quake3e.x64.exe` from the [Releases](../../releases) page.
-2. Place `quake3e.x64.exe` inside your Urban Terror folder (next to `Quake3-UrT.exe` and `q3ut4/`).
-3. Run `quake3e.x64.exe` directly — all required libraries (including static `libcurl` and built-in `psl_stub.c` for fast HTTP map downloads) are compiled into the standalone executable.
-
----
-
 ## Recommended `autoexec.cfg` Settings
 
 To get the sharpest textures, smooth trilinear filtering, and best visual fidelity from the custom bump/sharpen, green laser, and lightmap upscaling passes, add these lines to your `q3ut4/autoexec.cfg`:
@@ -87,6 +69,8 @@ seta r_greenLaser "1"
 ```
 
 ---
+
+## Intallation and usage
 
 ## Building from Source (Arch Linux)
 
